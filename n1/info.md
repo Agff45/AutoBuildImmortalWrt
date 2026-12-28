@@ -1,10 +1,14 @@
 ## ImmortalWrt for 斐讯N1
-#### luci版本 24.10.2 固件不是传统ext4和squashfs格式 而是btrfs格式 支持快照
+#### luci版本:根据用户选择（24.10.x）固件不是传统ext4和squashfs格式 而是btrfs格式 支持快照
 #### 后台地址 `没有没有没有,需查询` 详见下文
 #### 用户名 `root` 密码：password
 #### 是否带docker: 根据用户选择
 #### 默认软件包大小 1GB
-#### 内核版本:根据用户选择
+#### 内核版本: 6.12.65（Flippy，内置 BTF）
+#### Honk: 已内置稳定通道 v0.1.0-beta.8（仍属 alpha；需选择 Linux 6.12.65，内核内置 BTF）
+#### Honk 服务默认未启用；先运行 `honk-check`，编辑 `/etc/honk/config.dae` 添加节点后再 `/etc/init.d/honk enable && /etc/init.d/honk start`
+#### Honk 不支持单臂网关：N1 默认只代理本机流量；需要代理局域网客户端时请增加 USB 网卡作为独立 LAN
+#### Honk 面板仅监听 `127.0.0.1:9527`，可用 `ssh -L 9527:127.0.0.1:9527 root@N1的IP` 访问 `/ui/`
 #### 晶晨宝盒：✅ 自带 用于写入emmc （这一步等以后稳定再考虑写入 非必要不写入 其实用U盘很自由）
 #### rootfs.tar.gz 构建采用ImmortalWrt的ImageBuilder
 #### 打包img 采用`onhub/amlogic-s9xxx-openwrt` 或 `flippy-openwrt-actions`

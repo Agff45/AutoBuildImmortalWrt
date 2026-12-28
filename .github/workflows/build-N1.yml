@@ -16,135 +16,12 @@ on:
           - 24.10.5
           - 24.10.6
       openwrt_kernel:
-        description: "选择构建的内核(斐讯N1)"
+        description: "选择构建的内核(斐讯N1；Honk 需要 Linux 6.12+ 且内置 BTF，当前仅保留已核验的 6.12.65)"
         required: false
-        default: "6.6.93"
+        default: "6.12.65"
         type: choice
         options:
-          - 5.4.291
-          - 5.10.235
-          - 5.15.189
-          - 6.1.121
-          - 6.1.122
-          - 6.1.123
-          - 6.1.124
-          - 6.1.126
-          - 6.1.127
-          - 6.1.128
-          - 6.1.129
-          - 6.1.130
-          - 6.1.131
-          - 6.1.132
-          - 6.1.133
-          - 6.1.134
-          - 6.1.135
-          - 6.1.136
-          - 6.1.138
-          - 6.1.139
-          - 6.1.140
-          - 6.1.141
-          - 6.1.142
-          - 6.1.144
-          - 6.1.146
-          - 6.1.147
-          - 6.1.148
-          - 6.1.149
-          - 6.1.150
-          - 6.1.151
-          - 6.1.152
-          - 6.1.153
-          - 6.1.154
-          - 6.1.155
-          - 6.1.156
-          - 6.1.157
-          - 6.1.158
-          - 6.1.159
-          - 6.1.160
-          - 6.6.67
-          - 6.6.68
-          - 6.6.69
-          - 6.6.70
-          - 6.6.71
-          - 6.6.72
-          - 6.6.74
-          - 6.6.76
-          - 6.6.79
-          - 6.6.80
-          - 6.6.81
-          - 6.6.83
-          - 6.6.84
-          - 6.6.85
-          - 6.6.86
-          - 6.6.87
-          - 6.6.88
-          - 6.6.89
-          - 6.6.90
-          - 6.6.91
-          - 6.6.92
-          - 6.6.93
-          - 6.6.94
-          - 6.6.95
-          - 6.6.97
-          - 6.6.99
-          - 6.6.100
-          - 6.6.101
-          - 6.6.102
-          - 6.6.103
-          - 6.6.104
-          - 6.6.105
-          - 6.6.107
-          - 6.6.108
-          - 6.6.109
-          - 6.6.110
-          - 6.6.111
-          - 6.6.112
-          - 6.6.113
-          - 6.6.114
-          - 6.6.115
-          - 6.6.116
-          - 6.6.119
-          - 6.6.120
-          - 6.12.16
-          - 6.12.17
-          - 6.12.18
-          - 6.12.19
-          - 6.12.20
-          - 6.12.21
-          - 6.12.22
-          - 6.12.23
-          - 6.12.24
-          - 6.12.25
-          - 6.12.26
-          - 6.12.28
-          - 6.12.29
-          - 6.12.30
-          - 6.12.31
-          - 6.12.32
-          - 6.12.33
-          - 6.12.34
-          - 6.12.35
-          - 6.12.37
-          - 6.12.39
-          - 6.12.40
-          - 6.12.41                    
-          - 6.12.42
-          - 6.12.43
-          - 6.12.44
-          - 6.12.45
-          - 6.12.46
-          - 6.12.48
-          - 6.12.49
-          - 6.12.50
-          - 6.12.51
-          - 6.12.52
-          - 6.12.53
-          - 6.12.54
-          - 6.12.55
-          - 6.12.56
-          - 6.12.57
-          - 6.12.62
           - 6.12.65
-          
       include_docker:
         description: |
           是否编译 Docker 插件
@@ -196,6 +73,24 @@ jobs:
 
       - name: Debug workspace contents
         run: ls -R
+
+      - name: 校验 Honk 内核要求
+        run: |
+          kernel="${{ inputs.openwrt_kernel }}"
+          major="${kernel%%.*}"
+          minor="${kernel#*.}"
+          minor="${minor%%.*}"
+          if [ "$major" -lt 6 ] || { [ "$major" -eq 6 ] && [ "$minor" -lt 12 ]; }; then
+            echo "❌ Honk 稳定通道需要 Linux 6.12+，当前选择：$kernel"
+            exit 1
+          fi
+          echo "✅ 已选择 Linux $kernel（请使用已核验内置 BTF 的 6.12.65）"
+
+      - name: 检查 Honk 构建模式
+        if: ${{ github.event.inputs.skip_imagebuilder == 'true' }}
+        run: |
+          echo "❌ 本工作流已内置 Honk，必须使用 ImageBuilder 构建；请关闭 skip_imagebuilder。"
+          exit 1
       
       - name: Enable Store integration
         run: |
@@ -232,6 +127,7 @@ jobs:
               -v "${{ github.workspace }}/files/etc/uci-defaults:/home/build/immortalwrt/files/etc/uci-defaults" \
               -v "${{ github.workspace }}/arch/arch.conf:/home/build/immortalwrt/files/etc/opkg/arch.conf" \
               -v "${{ github.workspace }}/shell:/home/build/immortalwrt/shell" \
+              -v "${{ github.workspace }}/n1/honk:/home/build/immortalwrt/honk:ro" \
               -v "${{ github.workspace }}/n1/banner:/home/build/immortalwrt/files/mnt/banner" \
               -v "${{ github.workspace }}/n1/imm.config:/home/build/immortalwrt/.config" \
               -v "${{ github.workspace }}/n1/build.sh:/home/build/immortalwrt/build.sh" \

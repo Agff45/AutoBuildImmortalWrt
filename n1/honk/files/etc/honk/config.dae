@@ -1,0 +1,26 @@
+# 斐讯 N1 只有一个物理网口。这里默认只代理 N1 自身的出站流量，
+# 不把同一个 eth0 同时写入 lan_interface 和 wan_interface（honk 不支持单臂网关）。
+# 给 N1 增加 USB 网卡后，再把 lan_interface 设为面向 LAN 的网桥或接口。
+global {
+    wan_interface: auto
+    data_dir: '/etc/honk/data'
+    log_level: info
+    dial_mode: domain
+    bootstrap_resolver: '223.5.5.5:53'
+}
+
+# 尚未配置代理节点，先保持直连，避免启用后断网。
+routing {
+    fallback: direct
+}
+
+# 内嵌 Doona 面板只监听本机回环地址，通过 SSH 端口转发访问。
+experimental {
+    native_api {
+        enabled: true
+        listen: '127.0.0.1:9527'
+        password_auth: true
+        config_write: true
+        ui: 'embedded'
+    }
+}

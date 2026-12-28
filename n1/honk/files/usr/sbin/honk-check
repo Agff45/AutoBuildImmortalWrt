@@ -1,0 +1,62 @@
+#!/bin/sh
+# 检查 Honk 所需的 Linux 6.12+、BTF、cgroup v2、bpffs 与 eBPF/NFQUEUE 模块。
+
+failed=0
+ok() { printf '  [ OK ] %s\n' "$1"; }
+bad() { printf '  [FAIL] %s\n' "$1"; failed=1; }
+
+echo "Honk 运行环境检查"
+
+release="$(uname -r)"
+major="${release%%.*}"
+rest="${release#*.}"
+minor="${rest%%.*}"
+if [ "$major" -gt 6 ] || { [ "$major" -eq 6 ] && [ "$minor" -ge 12 ]; }; then
+	ok "内核 $release（要求 Linux 6.12+）"
+else
+	bad "内核 $release 低于 Linux 6.12"
+fi
+
+if [ -r /sys/kernel/btf/vmlinux ]; then
+	ok "内核 BTF：/sys/kernel/btf/vmlinux"
+else
+	bad "缺少 /sys/kernel/btf/vmlinux（内核未开启 DEBUG_INFO_BTF）"
+fi
+
+if [ -r /sys/fs/cgroup/cgroup.controllers ]; then
+	ok "cgroup v2 已挂载"
+else
+	bad "cgroup v2 未挂载到 /sys/fs/cgroup"
+fi
+
+if ! grep -qs ' /sys/fs/bpf ' /proc/mounts; then
+	mount -t bpf bpf /sys/fs/bpf 2>/dev/null || true
+fi
+if grep -qs ' /sys/fs/bpf ' /proc/mounts; then
+	ok "bpffs 已挂载到 /sys/fs/bpf"
+else
+	bad "bpffs 未挂载到 /sys/fs/bpf"
+fi
+
+for mod in sch_ingress cls_bpf act_bpf veth nft_queue nfnetlink_queue tun; do
+	modprobe "$mod" 2>/dev/null || true
+	if [ -d "/sys/module/${mod}" ] || grep -q "^${mod} " /proc/modules 2>/dev/null; then
+		ok "内核模块 ${mod}"
+	else
+		bad "内核模块 ${mod} 不可用"
+	fi
+done
+
+if [ -x /usr/bin/honk-core ]; then
+	ok "honk-core：$(/usr/bin/honk-core --version 2>/dev/null || echo '已安装')"
+else
+	bad "未找到 /usr/bin/honk-core"
+fi
+
+echo
+if [ "$failed" -eq 0 ]; then
+	echo "结论：硬性前提全部通过。可选 ftrace UDP 接收追踪未启用时只会降级，不影响启动。"
+	exit 0
+fi
+echo "结论：存在未通过项，请先解决后再启动 Honk。"
+exit 1

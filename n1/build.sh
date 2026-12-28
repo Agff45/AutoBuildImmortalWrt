@@ -34,6 +34,9 @@ fi
 # 斐讯N1 无线
 PACKAGES="$PACKAGES kmod-brcmfmac wpad-basic-mbedtls iw iwinfo"
 PACKAGES="$PACKAGES perlbase-base perlbase-file perlbase-time perlbase-utf8 perlbase-xsloader"
+# Honk 稳定版所需的用户态工具与内核模块包
+# 实际内核模块由 Flippy 6.12.65 内核包提供；这里同步写入 rootfs 的软件包数据库
+PACKAGES="$PACKAGES ca-bundle ip-full kmod-sched-core kmod-sched-bpf kmod-veth kmod-nft-queue kmod-tun"
 # 晶晨宝盒（追加第三方必备软件 用于写入emmc 请不要注释）
 CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-app-amlogic luci-i18n-amlogic-zh-cn"
 
@@ -91,6 +94,27 @@ if echo "$PACKAGES" | grep -q "luci-app-ssr-plus"; then
 else
     echo "⚪️ 未选择 luci-app-ssr-plus"
 fi
+
+# ======== Honk 透明代理（稳定通道固定版本，二进制内嵌 eBPF 与 Web UI） ========
+HONK_VERSION="v0.1.0-beta.8"
+HONK_ASSET="honk-core-${HONK_VERSION}-aarch64-unknown-linux-musl-stock-full.tar.gz"
+HONK_DIR="honk-core-${HONK_VERSION}-aarch64-unknown-linux-musl-stock-full"
+HONK_SHA256="909c6fd94bc4b6456638671cc824fe78c40536e3e9a31d7544ecb327abd4b2b8"
+HONK_URL="https://github.com/daeuniverse/honk/releases/download/${HONK_VERSION}/${HONK_ASSET}"
+
+echo "⬇️ 下载 Honk ${HONK_VERSION} (${HONK_ASSET})"
+mkdir -p files/usr/bin files/etc/honk files/etc/init.d files/usr/sbin
+wget -q "$HONK_URL" -O /tmp/honk.tar.gz
+echo "${HONK_SHA256}  /tmp/honk.tar.gz" | sha256sum -c -
+tar -xzf /tmp/honk.tar.gz -C /tmp "${HONK_DIR}/honk-core"
+install -m 0755 "/tmp/${HONK_DIR}/honk-core" files/usr/bin/honk-core
+cp honk/files/etc/init.d/honk files/etc/init.d/honk
+cp honk/files/etc/honk/config.dae files/etc/honk/config.dae
+cp honk/files/usr/sbin/honk-check files/usr/sbin/honk-check
+chmod 0755 files/etc/init.d/honk files/usr/sbin/honk-check
+chmod 0600 files/etc/honk/config.dae
+rm -rf /tmp/honk.tar.gz "/tmp/${HONK_DIR}"
+echo "✅ 已内置 Honk ${HONK_VERSION}（服务默认不启动，配置节点后再启用）"
 
 
 # 构建镜像
